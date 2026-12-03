@@ -3,7 +3,7 @@ from openai import RateLimitError,AuthenticationError
 from .models import QuizzResponse
 
 
-def get_quizz(subject,number_questions,number_options):
+def generate_quizz(subject,number_questions,number_options):
     client = get_client()
     try:
         SYSTEM_PROMPT = f"""
