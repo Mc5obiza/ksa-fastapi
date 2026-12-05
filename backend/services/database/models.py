@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from sqlalchemy import Column, Integer,Text,ForeignKey,DateTime
 from sqlalchemy.orm import relationship
 from backend.services.database.db import Base
-
+# Schema defintion
 def utcnow():
     return datetime.now(timezone.utc)
 
