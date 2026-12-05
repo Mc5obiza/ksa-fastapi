@@ -9,6 +9,17 @@ def add_user(db:Session,email,password):
     db.commit()
     db.refresh(user)
     return user
+
+(db: Session, user_id, title):
+    conversation = models.conversation(
+        user_id=user_id
+        title=title
+    )
+    db.add(conversation)
+    db.commit()
+    db.refresh(conversation)
+    return conversation
+
 """
 INSERT INTO users (email,password_hash) Values(:email,:password)
 """
@@ -25,4 +36,3 @@ from conversations
 where id = :conversation_id and user_id = :user_id
 """
 def add_message(db:Session,user_id,role,content, conversation_id = None,tokens_used = 0):
-
