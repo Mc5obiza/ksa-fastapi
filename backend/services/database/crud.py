@@ -56,6 +56,7 @@ def add_message(db:Session,user_id,role,content, conversation_id = None,tokens_u
     db.refresh(message)
     return message
 
-def get_all_messages(db:Session):
-    messages = db.query(models.Message).all()
-    return messages
+def get_messages(db:Session, conversation_id):
+    return db.query(models.Message).filter(
+        models.Message.conversation_id == conversation_id  
+    ).all()
