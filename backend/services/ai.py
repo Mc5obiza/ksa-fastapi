@@ -111,21 +111,16 @@ def get_client():
         raise AIServiceError(kind="auth",message="API key is not available")
     return OpenAI(api_key=api_key,base_url="https://integrate.api.nvidia.com/v1")
 
-def get_response(prompt):
+def get_response(history):
     client =  get_client()
+    prompt = [{
+                        "role":"system",
+                        "content":SYSTEM_PROMPT
+                    }] + history
     try:
         response = client.chat.completions.create(
             model = "nvidia/nemotron-3.5-super-vl-120b-a12b",
-            messages=[
-                {
-                    "role":"system",
-                    "content":SYSTEM_PROMPT
-                }, 
-                {
-                    "role":"user",
-                    "content":prompt
-                }
-            ]
+            messages=history
         )
         return {
             "response":response.choices[0].message.content,

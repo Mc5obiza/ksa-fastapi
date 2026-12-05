@@ -56,7 +56,15 @@ def add_message(db:Session,user_id,role,content, conversation_id = None,tokens_u
     db.refresh(message)
     return message
 
-def get_messages(db:Session, conversation_id):
-    return db.query(models.Message).filter(
-        models.Message.conversation_id == conversation_id  
-    ).all()
+def get_messages(db:Session, conversation_id,user_id):
+    """
+    SELECT *
+    from messages m
+    join conversations c
+    on m.conversation_id = c.id
+    where m.user_id =:user_id and c.id = :conversation_id
+    """
+    return db.query(models.Message).join(models.Conversation).filter(
+        models.Conversation.user_id == user_id,
+        models.Conversation.id == conversation_id
+    ).order_by(models.Message.id).all()

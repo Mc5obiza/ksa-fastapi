@@ -1,15 +1,29 @@
-from fastapi import APIRouter,HTTPException
+from fastapi import APIRouter,HTTPException,Depends
 from backend.services.models import ChatRequest,ChatResponse
+from sqlalchemy.orm import Session
 from backend.services.ai import get_response,AIServiceError
+from backend.services.database.db import get_db
+from backend.services.database import crud
 from backend.services.error import error_to_http
 router = APIRouter(prefix="/chat",tags=["Chat"])
+USER_ID = 1
 @router.post('/',response_model=ChatResponse)
-def chat(request:ChatRequest):
+def chat(request:ChatRequest,db : Session = Depends(get_db)):
     clean_msg = request.message.strip()
+    history = []
+    if request.conversation_id is None:
+        history = [clean_msg]
+    history = [{"role":m.role,"content":m.content} for m in crud.get_messages(db,request.conversation_id,USER_ID)]
     if not clean_msg:
         raise HTTPException(status_code=400,detail="Message can t be empty")
     try:
-        response = get_response(clean_msg)
+        history.append({
+            "role":"user",
+            "content":clean_msg
+        })
+        response = get_response(history)
+        message = crud.add_message(db,USER_ID,"user",clean_msg,conversation_id=request.conversation_id)
+        crud.add_message(db,USER_ID,"assistant",response["response"],conversation_id=message.conversation_id,tokens_used=response["tokens_used"])
         return ChatResponse(
             msg = response["response"],
             model=response["model"],
