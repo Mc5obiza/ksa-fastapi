@@ -1,7 +1,7 @@
 from datetime import datetime, timezone
 from sqlalchemy import Column, Integer,Text,ForeignKey,DateTime
 from sqlalchemy.orm import relationship
-from backend.services.database.database import Base
+from backend.services.database.db import Base
 
 def utcnow():
     return datetime.now(timezone.utc)
@@ -28,9 +28,9 @@ class Message (Base):
     __tablename__= "messages"
 
     id = Column(Integer,primary_key=True,index=True,autoincrement=True)
-    conversation_id = Column (Integer, ForeignKey("conversation_id"), nullable=False, index=True)
+    conversation_id = Column (Integer, ForeignKey("conversations.id"), nullable=False, index=True)
     role = Column(Text, nullable=False)
     content = Column(Text,nullable=False)
     created_at = Column(DateTime, default=utcnow)
-    
+    tokens_used = Column(Integer,default=0)
     conversation = relationship("Conversation",back_populates="messages")
