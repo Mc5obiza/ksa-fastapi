@@ -24,3 +24,13 @@ class Conversation(Base):
 
     messages = relationship("Message",back_populates="conversation",order_by='Message.id')
     user = relationship("User",back_populates="conversations")
+class Message (Base):
+    __tablename__= "messages"
+
+    id = Column(Integer,primary_key=True,index=True,autoincrement=True)
+    conversation_id = Column (Integer, ForeignKey("conversation_id"), nullable=False, index=True)
+    role = Column(Text, nullable=False)
+    content = Column(Text,nullable=False)
+    created_at = Column(DateTime, default=utcnow)
+    
+    conversation = relationship("Conversation",back_populates="messages")
