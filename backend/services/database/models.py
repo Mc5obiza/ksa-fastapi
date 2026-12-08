@@ -56,3 +56,21 @@ class QuizzQuestion(Base):
 
     quiz = relationship("Quiz",back_populates="quizz_questions")
 
+class FlashCards(Base):
+   __tablename__ = "FlashCard_"
+   id = Column(Integer,primary_key=True,index=True,autoincrement=True) 
+   user_id = Column(Integer,ForeignKey("users.id"),nullable=False,index = True)
+   topic = Column(Text,nullable=False)
+   created_at = Column(DateTime,default=utcnow)
+
+   User = relationship("user", back_populates="flashcard_")
+   FlashCards = relationship("Flashcard_", back_populates="flashcards")
+
+class FlashCard(Base):
+    __tablename__ = "FlashCards" 
+    id = Column(Integer,primary_key=True,index=True,autoincrement=True)
+    flashcards_id = Column(Integer, ForeignKey("flashcards.id"), nullable=False, index=True)
+    question = Column(Text, nullable=False)
+    answer = Column(Text, nullable=False)
+
+FlashCards = relationship("flashCard_", back_populates="flashcards")
