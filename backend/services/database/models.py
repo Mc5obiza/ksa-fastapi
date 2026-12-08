@@ -1,5 +1,5 @@
 from datetime import datetime, timezone
-from sqlalchemy import Column, Integer,Text,ForeignKey,DateTime
+from sqlalchemy import Column, Integer,Text,ForeignKey,DateTime, JSON
 from sqlalchemy.orm import relationship
 from backend.services.database.db import Base
 # Schema defintion
@@ -13,6 +13,7 @@ class User(Base):
     password_hash = Column(Text,nullable=False)
     created_at = Column(DateTime,default=utcnow)
     conversations = relationship('Conversation',back_populates='user')
+    quizzes = relationship("Quiz",back_populates="user")
 
 class Conversation(Base):
     __tablename__ = "conversations"
@@ -34,3 +35,24 @@ class Message (Base):
     created_at = Column(DateTime, default=utcnow)
     tokens_used = Column(Integer,default=0)
     conversation = relationship("Conversation",back_populates="messages")
+
+class Quiz(Base):
+    __tablename__ = "quizzes"
+
+    id = Column(Integer,primary_key=True,index=True,autoincrement=True)
+    user_id = Column(Integer,ForeignKey("users.id"),nullable=False,index = True)
+    topic = Column(Text,nullable=False)
+    created_at = Column(DateTime,default=utcnow)
+    user = relationship("User",back_populates="quizzes")
+    quizz_questions = relationship("QuizzQuestion",back_populates="quiz")
+
+class QuizzQuestion(Base):
+    __tablename__ = "quizz_questions"
+    id = Column(Integer,primary_key=True,index=True,autoincrement=True)
+    quizz_id = Column(Integer,ForeignKey("quizzes.id"),nullable=False,index = True)
+    question = Column(Text,nullable=False)
+    options = Column(JSON,nullable=False)
+    correct_index = Column(Integer,nullable=False)
+
+    quiz = relationship("Quiz",back_populates="quizz_questions")
+
