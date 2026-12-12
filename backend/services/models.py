@@ -1,5 +1,5 @@
-from pydantic import BaseModel,Field
-
+from pydantic import BaseModel,Field,EmailStr
+from datetime import datetime
 class ChatRequest(BaseModel):
     message : str = Field(...,min_length=4)
     conversation_id : int | None = None
@@ -34,3 +34,16 @@ class FlashCard(BaseModel):
 class FlashCardResponse(BaseModel):
     topic : str
     flashcards : list[FlashCard]
+
+class RegisterRequest(BaseModel):
+    email : EmailStr
+    password : str = Field(...,min_length=8,max_length=16)
+
+class LoginRequest(BaseModel):
+    email : EmailStr
+    password : str
+
+class UserOut(BaseModel):
+    id:int
+    email: EmailStr
+    created_at : datetime

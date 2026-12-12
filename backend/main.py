@@ -2,8 +2,7 @@ import os
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from backend.routers import flashcard, quizz
-from backend.routers import chat
+from backend.routers import flashcard, quizz, chat, auth
 from backend.services.database import models
 from backend.services.database.db import Base,engine
 app = FastAPI()
@@ -24,6 +23,7 @@ app.add_middleware(
 app.include_router(flashcard.router)
 app.include_router(quizz.router)
 app.include_router(chat.router)
+app.include_router(auth.router)
 @app.get("/")
 def test():
     return {"message": "Welcome to the AI Student Assistant API"}
