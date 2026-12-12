@@ -14,6 +14,7 @@ class User(Base):
     created_at = Column(DateTime,default=utcnow)
     conversations = relationship('Conversation',back_populates='user')
     quizzes = relationship("Quiz",back_populates="user")
+    flashcard_decks = relationship("FlashCardDeck",back_populates="user")
 
 class Conversation(Base):
     __tablename__ = "conversations"
@@ -35,7 +36,6 @@ class Message (Base):
     created_at = Column(DateTime, default=utcnow)
     tokens_used = Column(Integer,default=0)
     conversation = relationship("Conversation",back_populates="messages")
-
 class Quiz(Base):
     __tablename__ = "quizzes"
 
@@ -45,6 +45,7 @@ class Quiz(Base):
     created_at = Column(DateTime,default=utcnow)
     user = relationship("User",back_populates="quizzes")
     quizz_questions = relationship("QuizzQuestion",back_populates="quiz")
+    
 
 class QuizzQuestion(Base):
     __tablename__ = "quizz_questions"
@@ -56,21 +57,20 @@ class QuizzQuestion(Base):
 
     quiz = relationship("Quiz",back_populates="quizz_questions")
 
-class FlashCards(Base):
-   __tablename__ = "FlashCard_"
+class FlashCardDeck(Base):
+   __tablename__ = "flashcard_decks"
    id = Column(Integer,primary_key=True,index=True,autoincrement=True) 
    user_id = Column(Integer,ForeignKey("users.id"),nullable=False,index = True)
-   topic = Column(Text,nullable=False)
+   title = Column(Text,nullable=False)
    created_at = Column(DateTime,default=utcnow)
 
-   User = relationship("user", back_populates="flashcard_")
-   FlashCards = relationship("Flashcard_", back_populates="flashcards")
+   user = relationship("User", back_populates="flashcard_decks")
+   flashcards = relationship("FlashCard", back_populates="flashcard_deck")
 
 class FlashCard(Base):
-    __tablename__ = "FlashCards" 
+    __tablename__ = "flashcards" 
     id = Column(Integer,primary_key=True,index=True,autoincrement=True)
-    flashcards_id = Column(Integer, ForeignKey("flashcards.id"), nullable=False, index=True)
+    flashcards_id = Column(Integer, ForeignKey("flashcard_decks.id"), nullable=False, index=True)
     question = Column(Text, nullable=False)
     answer = Column(Text, nullable=False)
-
-FlashCards = relationship("flashCard_", back_populates="flashcards")
+    flashcard_deck = relationship("FlashCardDeck", back_populates="flashcards")

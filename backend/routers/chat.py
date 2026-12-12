@@ -31,3 +31,15 @@ def chat(request:ChatRequest,db : Session = Depends(get_db)):
         )
     except AIServiceError as error:
         raise error_to_http(error)
+
+@router.get("/{conversation_id}/messages")
+def get_conversation(conversation_id,db:Session = Depends(get_db)):
+    if crud.get_conversation(db,conversation_id,USER_ID) is None:
+        raise HTTPException(status_code=404,detail="Convesation id is not found")
+    messages = crud.get_messages(db,conversation_id,USER_ID)
+    result = [ChatResponse(
+        msg=m.content,
+        tokens=m.tokens_used,
+        model = "Nvidia model"
+    ) for m in messages]
+    return result

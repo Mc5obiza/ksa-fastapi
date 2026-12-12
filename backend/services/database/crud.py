@@ -68,3 +68,71 @@ def get_messages(db:Session, conversation_id,user_id):
         models.Conversation.user_id == user_id,
         models.Conversation.id == conversation_id
     ).order_by(models.Message.id).all()
+
+def add_quizz(db:Session,user_id,topic):
+    quiz = models.Quiz(
+        user_id=user_id,
+        topic = topic
+    )
+    db.add(quiz)
+    db.commit()
+    db.refresh(quiz)
+    return quiz
+def get_quizz(db:Session,user_id,quizz_id):
+    return db.query(models.Quiz).filter(
+        models.Quiz.id == quizz_id,
+        models.Quiz.user_id == user_id
+    ).first()
+
+def add_question(db:Session,user_id,quizz_id,question,options,correct_index):
+    if get_quizz(db,user_id,quizz_id) is None:
+        raise LookupError("Quizz not found")
+    quizz_question = models.QuizzQuestion(
+        quizz_id = quizz_id,
+        question=question,
+        options=options,
+        correct_index=correct_index
+    )
+    db.add(quizz_question)
+    db.commit()
+    db.refresh(quizz_question)
+
+def get_quizz_questions(db:Session,user_id,quizz_id):
+    return db.query(models.QuizzQuestion).join(models.Quiz).filter(
+        models.Quiz.user_id == user_id,
+        models.QuizzQuestion.quizz_id == quizz_id
+    ).all()
+
+def add_flashcardeck(db:Session,user_id,title):
+    deck = models.FlashCardDeck(
+        user_id = user_id,
+        title = title
+    )
+    db.add(deck)
+    db.commit()
+    db.refresh(deck)
+    return deck
+def get_deck(db:Session,user_id,flashcards_id):
+    return db.query(models.FlashCardDeck).filter(
+        models.FlashCardDeck.id == flashcards_id,
+        models.FlashCardDeck.user_id == user_id
+    ).first()
+
+def add_flashcard(db:Session,user_id,flashcards_id,question,answer):
+    if get_deck(db,user_id,flashcards_id) is None:
+        raise LookupError("Flashcards not found")
+    flashcard = models.FlashCard(
+        flashcards_id = flashcards_id,
+        question = question,
+        answer = answer
+    )
+    db.add(flashcard)
+    db.commit()
+    db.refresh(flashcard)
+    return flashcard
+
+def get_flashcards(db:Session,user_id,flashcards_id):
+    return db.query(models.FlashCard).join(models.FlashCardDeck).filter(
+        models.FlashCardDeck.user_id == user_id,
+        models.FlashCard.flashcards_id == flashcards_id
+    ).all()
