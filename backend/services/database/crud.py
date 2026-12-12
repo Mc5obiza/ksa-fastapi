@@ -12,7 +12,8 @@ def add_user(db:Session,email,password):
     db.commit()
     db.refresh(user)
     return user
-
+def get_user_by_mail(db:Session,email):
+    return db.query(models.User).filter(models.User.email == email).first()
 def add_conversation(db: Session, user_id, title):
     """
     INSERT INTO conversation (user_id,title) INTO VALUES(:user_id,:title)
