@@ -20,7 +20,7 @@ def check_password(password:str,password_hash:str):
 
 def create_access_token(user_id,expires_minutes=60):
     payload = {
-        "sub":user_id,
+        "sub":str(user_id),
         "exp":datetime.now(timezone.utc) + timedelta(minutes=expires_minutes)
     }
     return jwt.encode(payload,secret,algorithm="HS256")

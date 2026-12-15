@@ -32,7 +32,7 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
 def login(data: LoginRequest, db: Session = Depends(get_db)):
     user = crud.get_user_by_mail(db=db, email=data.email)
 
-    if user is None or not check_password(data.password, user.password):
+    if user is None or not check_password(data.password, user.password_hash):
         raise HTTPException(
             status_code=401, detail="password or email is incorrect")
     return TokenResponse(access_token=create_access_token(user.id)) 

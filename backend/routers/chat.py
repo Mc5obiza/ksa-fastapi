@@ -14,7 +14,7 @@ def chat(request:ChatRequest,db : Session = Depends(get_db),
     history = []
     if request.conversation_id is None:
         history = [clean_msg]
-    history = [{"role":m.role,"content":m.content} for m in crud.get_messages(db,request.conversation_id,USER_ID)]
+    history = [{"role":m.role,"content":m.content} for m in crud.get_messages(db,request.conversation_id,user.id)]
     if not clean_msg:
         raise HTTPException(status_code=400,detail="Message can t be empty")
     try:
