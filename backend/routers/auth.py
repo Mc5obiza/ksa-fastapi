@@ -4,8 +4,8 @@ from sqlalchemy.exc import IntegrityError
 
 from backend.services.database import crud
 from backend.services.database.db import get_db
-from backend.services.models import LoginRequest,RegisterRequest,UserOut
-from backend.services.security import hash_password,check_password
+from backend.services.models import LoginRequest,RegisterRequest,UserOut,TokenResponse
+from backend.services.security import hash_password,check_password,create_access_token
 
 router = APIRouter(prefix="/auth",tags=["Auth"])
 
@@ -28,11 +28,11 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
 
     return user 
 
-@router.post("/login", response_model=UserOut)
+@router.post("/login", response_model=TokenResponse)
 def login(data: LoginRequest, db: Session = Depends(get_db)):
-    user = crud.get_user_by_email(db=db, email=data.email)
+    user = crud.get_user_by_mail(db=db, email=data.email)
 
-    if user is None or not check_password(data.password, user.password_hash):
+    if user is None or not check_password(data.password, user.password):
         raise HTTPException(
             status_code=401, detail="password or email is incorrect")
-    return user 
+    return TokenResponse(access_token=create_access_token(user.id)) 

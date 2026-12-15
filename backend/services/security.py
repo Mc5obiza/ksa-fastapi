@@ -1,5 +1,13 @@
 import bcrypt
+from dotenv import load_dotenv
+import os
+import jwt
+from datetime import datetime, timedelta,timezone
 
+load_dotenv()
+secret = os.getenv('SECRET')
+if not secret:
+    raise ValueError("No SECRET provided")
 def hash_password(password:str):
     return bcrypt.hashpw(password.encode(),bcrypt.gensalt()).decode()
 
@@ -9,3 +17,18 @@ def check_password(password:str,password_hash:str):
         return bcrypt.checkpw(password.encode(),password_hash.encode())
     except ValueError:
         return False
+
+def create_access_token(user_id,expires_minutes=60):
+    payload = {
+        "sub":user_id,
+        "exp":datetime.now(timezone.utc) + timedelta(minutes=expires_minutes)
+    }
+
+    return jwt.encode(payload,secret,algorithm="HS256")
+
+def decode_access_token(token):
+    try:
+        payload = jwt.decode(token,secret,algorithms=["HS256"])
+        return int(payload["sub"])
+    except (jwt.PyJWTError,KeyError,ValueError):
+        return None
