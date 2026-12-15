@@ -18,7 +18,7 @@ app.add_middleware(
         if origin.strip()
     ],
     allow_methods=["GET", "POST", "OPTIONS"],
-    allow_headers=["Content-Type"],
+    allow_headers=["Content-Type", "Authorization"],
 )
 app.include_router(flashcard.router)
 app.include_router(quizz.router)

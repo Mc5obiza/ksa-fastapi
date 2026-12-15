@@ -1,6 +1,7 @@
 "use strict";
 
 const API_STORAGE_KEY = "studyroom-api-url";
+const AUTH_TOKEN_KEY = "studyroom-access-token";
 const localHosts = new Set(["localhost", "127.0.0.1", "::1"]);
 const initialApiUrl = window.location.protocol === "file:"
   ? "http://127.0.0.1:8000"
@@ -13,6 +14,13 @@ const connectionIndicator = document.getElementById("connection-indicator");
 const checkConnectionButton = document.getElementById("check-connection");
 
 apiInput.value = localStorage.getItem(API_STORAGE_KEY) || initialApiUrl;
+
+class AuthenticationRequiredError extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "AuthenticationRequiredError";
+  }
+}
 
 function setConnectionStatus(status) {
   connectionIndicator.classList.remove("is-online", "is-offline");
@@ -38,11 +46,22 @@ function getApiBase() {
 
 async function requestApi(path, payload) {
   const baseUrl = getApiBase();
+  const isAuthRequest = path.startsWith("/auth/");
+  const requiresAuthentication = /^\/(chat|quizz|flashcard)\//.test(path);
+  const token = localStorage.getItem(AUTH_TOKEN_KEY);
+  if (requiresAuthentication && !token) {
+    openAuthDialog("login");
+    throw new AuthenticationRequiredError("Sign in to use your study tools.");
+  }
+
+  const headers = {};
+  if (payload !== undefined) headers["Content-Type"] = "application/json";
+  if (token && !isAuthRequest) headers.Authorization = `Bearer ${token}`;
   const options = payload === undefined
-    ? { method: "GET" }
+    ? { method: "GET", headers }
     : {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify(payload)
       };
 
@@ -54,22 +73,142 @@ async function requestApi(path, payload) {
   }
 
   if (!response.ok) {
-    let detail = "";
-    try {
-      const body = await response.json();
-      detail = typeof body.detail === "string" ? body.detail : "";
-    } catch {
-      // Use the HTTP status when the server does not return a JSON error body.
+    const detail = await getApiErrorDetail(response);
+    if (response.status === 401 && requiresAuthentication) {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      updateAuthControls();
+      openAuthDialog("login");
     }
-    if (response.status === 401) throw new Error(detail || "The API key is not authenticated. Check the backend configuration.");
-    if (response.status === 429) throw new Error(detail || "The service is receiving too many requests. Please try again later.");
-    if (response.status === 422) throw new Error(detail || "Some form values are not accepted. Check the fields and try again.");
-    throw new Error(detail || `The API request failed with status ${response.status}.`);
+    const message = response.status === 401
+      ? detail || "Your session has expired. Sign in again to continue."
+      : response.status === 429
+        ? detail || "The service is receiving too many requests. Please try again later."
+        : response.status === 422
+          ? detail || "Some form values are not accepted. Check the fields and try again."
+          : detail || `The API request failed with status ${response.status}.`;
+    const error = new Error(message);
+    error.status = response.status;
+    throw error;
   }
 
   setConnectionStatus("online");
   return response.json();
 }
+
+async function getApiErrorDetail(response) {
+  try {
+    const body = await response.json();
+    if (typeof body.detail === "string") return body.detail;
+    if (Array.isArray(body.detail)) {
+      return body.detail.map((item) => item.msg).filter(Boolean).join(" ");
+    }
+  } catch {
+    return "";
+  }
+  return "";
+}
+
+function updateAuthControls() {
+  const signedIn = Boolean(localStorage.getItem(AUTH_TOKEN_KEY));
+  document.getElementById("auth-status").textContent = signedIn ? "Signed in" : "Not signed in";
+  document.getElementById("open-login").hidden = signedIn;
+  document.getElementById("open-register").hidden = signedIn;
+  document.getElementById("sign-out").hidden = !signedIn;
+}
+
+function setAuthMode(mode) {
+  const isRegister = mode === "register";
+  document.getElementById("login-form").hidden = isRegister;
+  document.getElementById("register-form").hidden = !isRegister;
+  document.getElementById("login-tab").classList.toggle("is-active", !isRegister);
+  document.getElementById("register-tab").classList.toggle("is-active", isRegister);
+  document.getElementById("login-tab").setAttribute("aria-pressed", String(!isRegister));
+  document.getElementById("register-tab").setAttribute("aria-pressed", String(isRegister));
+  document.getElementById("auth-dialog-title").textContent = isRegister ? "Create your account" : "Welcome back";
+  document.getElementById("auth-dialog-description").textContent = isRegister
+    ? "Create an account to save your study sessions and progress."
+    : "Sign in to save your study sessions and continue learning.";
+  document.getElementById("login-error").hidden = true;
+  document.getElementById("register-error").hidden = true;
+}
+
+function openAuthDialog(mode) {
+  const dialog = document.getElementById("auth-dialog");
+  setAuthMode(mode);
+  if (!dialog.open) dialog.showModal();
+  const inputId = mode === "register" ? "register-email" : "login-email";
+  document.getElementById(inputId).focus();
+}
+
+function setAuthError(form, error) {
+  const errorElement = document.getElementById(`${form.id === "login-form" ? "login" : "register"}-error`);
+  errorElement.textContent = error.message || "Authentication failed. Please try again.";
+  errorElement.hidden = false;
+  errorElement.setAttribute("tabindex", "-1");
+  const invalidField = form.querySelector(":invalid");
+  if (error.status === 422 && invalidField) {
+    invalidField.setAttribute("aria-invalid", "true");
+    invalidField.addEventListener("input", () => invalidField.removeAttribute("aria-invalid"), { once: true });
+    invalidField.focus();
+  } else {
+    errorElement.focus();
+  }
+}
+
+async function submitAuthForm(form, mode) {
+  const errorElement = document.getElementById(`${mode}-error`);
+  errorElement.hidden = true;
+  const submitLabel = mode === "login" ? "Sign in" : "Create account";
+  setBusy(form, true, submitLabel);
+  try {
+    const data = await requestApi(`/auth/${mode}`, getFormPayload(form));
+    if (!data.access_token) throw new Error("The server did not return an access token.");
+    localStorage.setItem(AUTH_TOKEN_KEY, data.access_token);
+    updateAuthControls();
+    document.getElementById("auth-dialog").close();
+    form.reset();
+    form.querySelectorAll("input").forEach((input) => input.removeAttribute("aria-invalid"));
+    document.querySelectorAll(".password-toggle").forEach((button) => {
+      const input = document.getElementById(button.dataset.passwordToggle);
+      input.type = "password";
+      button.textContent = "Show";
+      button.setAttribute("aria-pressed", "false");
+    });
+  } catch (error) {
+    setAuthError(form, error);
+  } finally {
+    setBusy(form, false, submitLabel);
+  }
+}
+
+updateAuthControls();
+
+document.getElementById("open-login").addEventListener("click", () => openAuthDialog("login"));
+document.getElementById("open-register").addEventListener("click", () => openAuthDialog("register"));
+document.getElementById("close-auth").addEventListener("click", () => document.getElementById("auth-dialog").close());
+document.getElementById("login-tab").addEventListener("click", () => setAuthMode("login"));
+document.getElementById("register-tab").addEventListener("click", () => setAuthMode("register"));
+document.getElementById("sign-out").addEventListener("click", () => {
+  localStorage.removeItem(AUTH_TOKEN_KEY);
+  updateAuthControls();
+});
+document.querySelectorAll(".password-toggle").forEach((button) => {
+  button.addEventListener("click", () => {
+    const input = document.getElementById(button.dataset.passwordToggle);
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    button.textContent = show ? "Hide" : "Show";
+    button.setAttribute("aria-pressed", String(show));
+  });
+});
+document.getElementById("login-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitAuthForm(event.currentTarget, "login");
+});
+document.getElementById("register-form").addEventListener("submit", (event) => {
+  event.preventDefault();
+  submitAuthForm(event.currentTarget, "register");
+});
 
 function makeElement(tag, className, text) {
   const element = document.createElement(tag);
@@ -142,7 +281,7 @@ if (chatForm) chatForm.addEventListener("submit", async (event) => {
     form.reset();
     input.style.height = "";
   } catch (error) {
-    setConnectionStatus("offline");
+    if (!(error instanceof AuthenticationRequiredError)) setConnectionStatus("offline");
     pendingMessage.row.classList.remove("is-loading");
     pendingMessage.row.classList.add("is-error");
     pendingMessage.text.textContent = error.message || "Something went wrong. Please try again.";
@@ -555,7 +694,7 @@ if (quizForm) quizForm.addEventListener("submit", async (event) => {
     const data = await requestApi("/quizz/", payload);
     renderQuiz(result, data);
   } catch (error) {
-    setConnectionStatus("offline");
+    if (!(error instanceof AuthenticationRequiredError)) setConnectionStatus("offline");
     renderError(result, error);
   } finally {
     setBusy(form, false, submitLabel);
@@ -644,7 +783,7 @@ if (flashcardsForm) flashcardsForm.addEventListener("submit", async (event) => {
     const data = await requestApi("/flashcard/", payload);
     renderFlashcards(result, data);
   } catch (error) {
-    setConnectionStatus("offline");
+    if (!(error instanceof AuthenticationRequiredError)) setConnectionStatus("offline");
     renderError(result, error);
   } finally {
     setBusy(form, false, submitLabel);

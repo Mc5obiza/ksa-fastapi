@@ -46,6 +46,12 @@
           <input id="api-url" type="url" aria-label="Backend API base URL" spellcheck="false">
           <button id="check-connection" class="text-button" type="button">Check</button>
         </div>
+        <div class="auth-controls">
+          <span id="auth-status" class="auth-status">Not signed in</span>
+          <button id="open-login" class="auth-button auth-button-secondary" type="button">Sign in</button>
+          <button id="open-register" class="auth-button" type="button">Create account</button>
+          <button id="sign-out" class="auth-button auth-button-secondary" type="button" hidden>Sign out</button>
+        </div>
       </header>
 
       <section class="welcome">
@@ -103,5 +109,48 @@
       <footer class="page-footer">Take your time. Learning happens one question at a time.</footer>
     </main>
   </div>
+  <dialog id="auth-dialog" class="auth-dialog" aria-labelledby="auth-dialog-title">
+    <div class="auth-dialog-content">
+      <button id="close-auth" class="auth-close" type="button" aria-label="Close sign in dialog">×</button>
+      <p class="section-kicker">YOUR STUDY SPACE</p>
+      <h2 id="auth-dialog-title">Welcome back</h2>
+      <p id="auth-dialog-description" class="auth-dialog-description">Sign in to save your study sessions and continue learning.</p>
+      <div class="auth-tabs" aria-label="Account options">
+        <button id="login-tab" class="auth-tab is-active" type="button" aria-pressed="true">Sign in</button>
+        <button id="register-tab" class="auth-tab" type="button" aria-pressed="false">Create account</button>
+      </div>
+      <form id="login-form" class="auth-form">
+        <div class="auth-field">
+          <label for="login-email">Email</label>
+          <input id="login-email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="auth-field">
+          <label for="login-password">Password</label>
+          <div class="password-field">
+            <input id="login-password" name="password" type="password" autocomplete="current-password" required>
+            <button class="password-toggle" type="button" data-password-toggle="login-password">Show</button>
+          </div>
+        </div>
+        <p id="login-error" class="auth-error" role="alert" hidden></p>
+        <button class="primary-button auth-submit" type="submit"><span>Sign in</span><span aria-hidden="true">↗</span></button>
+      </form>
+      <form id="register-form" class="auth-form" hidden>
+        <div class="auth-field">
+          <label for="register-email">Email</label>
+          <input id="register-email" name="email" type="email" autocomplete="email" required>
+        </div>
+        <div class="auth-field">
+          <label for="register-password">Password</label>
+          <p id="password-hint" class="auth-hint">Use 8–16 characters.</p>
+          <div class="password-field">
+            <input id="register-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="16" aria-describedby="password-hint" required>
+            <button class="password-toggle" type="button" data-password-toggle="register-password">Show</button>
+          </div>
+        </div>
+        <p id="register-error" class="auth-error" role="alert" hidden></p>
+        <button class="primary-button auth-submit" type="submit"><span>Create account</span><span aria-hidden="true">↗</span></button>
+      </form>
+    </div>
+  </dialog>
 </body>
 </html>
