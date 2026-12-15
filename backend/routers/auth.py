@@ -9,7 +9,7 @@ from backend.services.security import hash_password,check_password,create_access
 
 router = APIRouter(prefix="/auth",tags=["Auth"])
 
-@router.post("/register", response_model=UserOut, status_code=201)
+@router.post("/register", response_model=TokenResponse, status_code=201)
 def register(data: RegisterRequest, db: Session = Depends(get_db)):
     email = data.email.lower().strip()
     if crud.get_user_by_mail(db,email) is not None:
@@ -24,9 +24,9 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
         )
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=409,detail="emil orede rejster")
+        raise HTTPException(status_code=409,detail="Email already exists")
 
-    return user 
+    return TokenResponse(access_token=create_access_token(user.id)) 
 
 @router.post("/login", response_model=TokenResponse)
 def login(data: LoginRequest, db: Session = Depends(get_db)):
