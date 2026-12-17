@@ -7,6 +7,8 @@ from backend.services.database.db import get_db
 from backend.services.models import LoginRequest,RegisterRequest,UserOut,TokenResponse
 from backend.services.security import hash_password,check_password,create_access_token
 
+from backend.services.database import models
+from backend.services.dependencies import get_active_jti
 router = APIRouter(prefix="/auth",tags=["Auth"])
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
@@ -36,3 +38,13 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
         raise HTTPException(
             status_code=401, detail="password or email is incorrect")
     return TokenResponse(access_token=create_access_token(user.id))     
+
+@router.post("/logout")
+def logout(
+    jti: str = Depends(get_active_jti),
+    db:Session = Depends(get_db)
+):
+    revoked_token = models.RevokedToken(jti=jti),
+    db.add(revoked_token)
+    db.commit()
+    return{"message": "Logged put successfully"}
