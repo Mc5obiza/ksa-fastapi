@@ -2,6 +2,7 @@ from datetime import datetime, timezone
 from sqlalchemy import Column, Integer,Text,ForeignKey,DateTime, JSON
 from sqlalchemy.orm import relationship
 from backend.services.database.db import Base
+from sqlalchemy import Column, Strung, DataTime func 
 # Schema defintion
 def utcnow():
     return datetime.now(timezone.utc)
@@ -74,3 +75,13 @@ class FlashCard(Base):
     question = Column(Text, nullable=False)
     answer = Column(Text, nullable=False)
     flashcard_deck = relationship("FlashCardDeck", back_populates="flashcards")
+
+class ReveokedToken(Base):
+    __tablename__ = "revoked_tokens"
+
+    jti = Column(String(36), primary_key=True)
+    created_at = Column(
+        DateTime(timezone=True)
+        server_default=func.now(),
+        nullable=False
+    ) 
