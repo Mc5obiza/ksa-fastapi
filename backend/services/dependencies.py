@@ -14,10 +14,14 @@ def get_current_user(db:Session = Depends(get_db),
                           headers={"WWW-Authenticate":"bearer"})
     if credentails is None:
         raise error
-    user_id = decode_access_token(credentails.credentials)
-    if user_id is None:
+    payload = decode_access_token(credentails.credentials)
+    if payload is None:
         raise error
-    user = db.get(models.User,user_id)
+    if payload["sub"] is None:
+        raise error
+    if db.get(models.RevokedToken,payload["jti"]) is not None:
+        raise error
+    user = db.get(models.User,payload["sub"])
     if user is None:
         raise error
     return user

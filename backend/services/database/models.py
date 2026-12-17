@@ -74,3 +74,9 @@ class FlashCard(Base):
     question = Column(Text, nullable=False)
     answer = Column(Text, nullable=False)
     flashcard_deck = relationship("FlashCardDeck", back_populates="flashcards")
+
+class RevokedToken(Base):
+    __tablename__ = "revoked-tokens"
+
+    jti = Column(Text,primary_key=True,index=True)
+    created_at = Column(DateTime,default=utcnow)

@@ -35,4 +35,4 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
     if user is None or not check_password(data.password, user.password_hash):
         raise HTTPException(
             status_code=401, detail="password or email is incorrect")
-    return TokenResponse(access_token=create_access_token(user.id)) 
+    return TokenResponse(access_token=create_access_token(user.id))     
