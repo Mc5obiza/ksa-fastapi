@@ -1,14 +1,15 @@
 from fastapi import APIRouter,Depends,HTTPException
+from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
-
+from backend.services.dependencies import bearer_scheme,get_current_user
 from backend.services.database import crud
 from backend.services.database.db import get_db
 from backend.services.models import LoginRequest,RegisterRequest,UserOut,TokenResponse
-from backend.services.security import hash_password,check_password,create_access_token
-
+from backend.services.security import hash_password,check_password,create_access_token,decode_access_token
+from datetime import datetime,timezone
 from backend.services.database import models
-from backend.services.dependencies import get_active_jti
+
 router = APIRouter(prefix="/auth",tags=["Auth"])
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
@@ -41,10 +42,13 @@ def login(data: LoginRequest, db: Session = Depends(get_db)):
 
 @router.post("/logout")
 def logout(
-    jti: str = Depends(get_active_jti),
-    db:Session = Depends(get_db)
+    current_user : models.User = Depends(get_current_user),
+    db:Session = Depends(get_db),
+    credentials : HTTPAuthorizationCredentials = Depends(bearer_scheme)
 ):
-    revoked_token = models.RevokedToken(jti=jti),
+    payload = decode_access_token(credentials.credentials)
+    expires_at = datetime.fromtimestamp(payload["exp"],tz = timezone.utc)
+    revoked_token = models.RevokedToken(jti = payload["jti"],expires_at = expires_at)
     db.add(revoked_token)
     db.commit()
     return{"message": "Logged put successfully"}
