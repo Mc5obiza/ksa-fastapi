@@ -1,4 +1,4 @@
-from fastapi import APIRouter, HTTPException, Depends
+from fastapi import APIRouter, HTTPException, Depends, Response
 from backend.services.models import FlashCardRequest,FlashCard,FlashCardResponse
 from backend.services.flashcard import generate_flashcard
 from backend.services.ai import AIServiceError
@@ -7,18 +7,30 @@ from backend.services.database.db import get_db
 from backend.services.database import crud
 from sqlalchemy.orm import Session
 from backend.services.dependencies import get_current_user
+from backend.services import cache 
 
 router = APIRouter(prefix="/flashcard",tags=["Flashcard"])
 
 @router.post("/",response_model=FlashCardResponse)
-def flashcard(request:FlashCardRequest,db:Session = Depends(get_db), current_user = Depends(get_current_user)):
+def flashcard(request:FlashCardRequest, http_response :Response, db:Session = Depends(get_db), current_user = Depends(get_current_user)):
         topic = request.topic.strip()
         if not topic:
                 raise HTTPException(status_code=400,detail="Topic can not be empty")
         try:
-                response = generate_flashcard(topic,request.number)
-                deck = crud.add_flashcardeck(db,current_user.id,topic)
-                for flashcard in response.flashcards:
+                key = cache.make_key("flashcard", topic, 0, request.number)
+                cached = cache.cache_get(key)
+                print(key,cached)
+                if cached is not None:
+                 response = FlashCardResponse(**cached)
+                 http_response.headers["X_Cache"] = "HIT"
+
+                else:
+                 response = generate_flashcard(topic, request.number)
+                 print(response.model_dump())
+                 cache.cache_set(key, response.model_dump())
+                 http_response.headers(db, current_user.id, deck.id, flashcard.question, flashcard.answer)
+                 deck = crud.add_flashcardeck(db,current_user.id, topic)
+                 for flashcard in response.flashcards:
                         crud.add_flashcard(db,current_user.id,deck.id,flashcard.question,flashcard.answer)
                 return response
         except AIServiceError as error:
