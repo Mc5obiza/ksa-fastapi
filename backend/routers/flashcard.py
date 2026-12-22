@@ -22,13 +22,15 @@ def flashcard(request:FlashCardRequest, http_response :Response, db:Session = De
                 print(key,cached)
                 if cached is not None:
                  response = FlashCardResponse(**cached)
-                 http_response.headers["X_Cache"] = "HIT"
+                 ##################################
+                 http_response.headers["X-Cache"] = "HIT"
 
                 else:
                  response = generate_flashcard(topic, request.number)
                  print(response.model_dump())
                  cache.cache_set(key, response.model_dump())
-                 http_response.headers(db, current_user.id, deck.id, flashcard.question, flashcard.answer)
+                 #######################################################
+                 http_response.headers["X-Cache"] = "MISS"
                  deck = crud.add_flashcardeck(db,current_user.id, topic)
                  for flashcard in response.flashcards:
                         crud.add_flashcard(db,current_user.id,deck.id,flashcard.question,flashcard.answer)
