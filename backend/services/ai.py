@@ -131,3 +131,35 @@ async def get_response(history):
         raise AIServiceError(kind="rate",message="Rate limit has reached try later")
     except AuthenticationError:
         raise AIServiceError(kind="auth",message="Unauthenticated use")    
+
+import asyncio
+
+
+# TODO 1: read AI_TIMEOUT_SECONDS as a float (default: 30)
+AI_TIMEOUT = ...
+
+# TODO 2: tuple of errors worth retrying (rate limit, connection, server error)
+RETRYABLE = ...
+
+
+class AIServiceError(Exception):
+    pass
+
+
+async def _call(messages):
+    ...  # paste the body of call_llm from Block C
+
+
+async def call_llm(messages, retries=2):
+    # TODO 3: loop over the first attempt plus `retries` retries
+
+        # TODO 4: return the result of _call(messages), limited to AI_TIMEOUT
+        # Hint: asyncio.wait_for
+
+        # TODO 5: on timeout, raise AIServiceError('timeout') without retrying
+
+        # TODO 6: on a retryable error:
+        #   - if it was the last attempt, raise AIServiceError('unavailable')
+        #     and keep the original error as its cause
+        #   - otherwise wait 1 s, then 2 s, without blocking the event loop
+    ...
