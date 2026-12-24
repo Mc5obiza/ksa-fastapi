@@ -11,7 +11,7 @@ from backend.services import cache
 router = APIRouter(prefix="/quizz",tags=["Quizz"])
 
 @router.post('/',response_model=QuizzResponse)
-def quizz(request:QuizzRequest,http_response : Response,db:Session = Depends(get_db), current_user = Depends(get_current_user)):
+async def quizz(request:QuizzRequest,http_response : Response,db:Session = Depends(get_db), current_user = Depends(get_current_user)):
     topic = request.topic.strip()
     if not topic:
         raise HTTPException(status_code=400,detail="Topic can not be empty")
@@ -23,7 +23,7 @@ def quizz(request:QuizzRequest,http_response : Response,db:Session = Depends(get
             response = QuizzResponse(**cached)
             http_response.headers["X_Cache"] ="HIT"
         else:
-            response = generate_quizz(topic,request.number_questions,request.number_options)
+            response = await generate_quizz(topic,request.number_questions,request.number_options)
             print(response.model_dump())
             cache.cache_set(key,response.model_dump())
             http_response.headers["X-Cache"] = "MISS"

@@ -14,7 +14,9 @@ def get_current_user(db:Session = Depends(get_db),
                           headers={"WWW-Authenticate":"bearer"})
     if credentails is None:
         raise error
+    print(credentails.credentials)
     payload = decode_access_token(credentails.credentials)
+    print(payload)
     if payload is None:
         raise error
     if payload["sub"] is None:

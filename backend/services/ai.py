@@ -1,6 +1,10 @@
-from openai import OpenAI,RateLimitError,AuthenticationError
-from dotenv import load_dotenv
 import os
+
+import httpx
+from dotenv import load_dotenv
+from openai import APIError, AuthenticationError, OpenAI, RateLimitError
+
+MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b"
 
 SYSTEM_PROMPT = """
 You are an AI Teacher and Academic Student Assistant.
@@ -100,34 +104,51 @@ If a request does not serve an educational purpose, politely refuse it. Never co
 """
 
 class AIServiceError(Exception):
-    def __init__(self, kind,message):
+    def __init__(self, kind, message):
         super().__init__(message)
         self.kind = kind
         self.message = message
+
+
 load_dotenv()
+
+
 def get_client():
     api_key = os.getenv("NVIDIA_KEY")
     if not api_key:
-        raise AIServiceError(kind="auth",message="API key is not available")
-    return OpenAI(api_key=api_key,base_url="https://integrate.api.nvidia.com/v1")
+        raise AIServiceError("auth", "API key is not available")
+    return OpenAI(api_key=api_key, base_url="https://integrate.api.nvidia.com/v1")
 
-def get_response(history):
-    client =  get_client()
-    prompt = [{
-                        "role":"system",
-                        "content":SYSTEM_PROMPT
-                    }] + history
+
+def to_service_error(error):
+    if isinstance(error, RateLimitError):
+        return AIServiceError("rate", "Rate limit reached, try again later")
+    if isinstance(error, AuthenticationError):
+        return AIServiceError("auth", "Unauthenticated use")
+    return AIServiceError("unavailable", "AI service is unavailable")
+
+
+def stream_response(history):
     try:
-        response = client.chat.completions.create(
-            model = "nvidia/nemotron-3.5-super-vl-120b-a12b",
-            messages=history
+        stream = get_client().chat.completions.create(
+            model=MODEL,
+            messages=[{"role": "system", "content": SYSTEM_PROMPT}, *history],
+            stream=True,
+            stream_options={"include_usage": True},
         )
-        return {
-            "response":response.choices[0].message.content,
-            "tokens_used":response.usage.total_tokens,
-            "model":"nvidia/nemotron-3.5-super-vl-120b-a12b"
-            }
-    except RateLimitError:
-        raise AIServiceError(kind="rate",message="Rate limit has reached try later")
-    except AuthenticationError:
-        raise AIServiceError(kind="auth",message="Unauthenticated use")    
+    except APIError as error:
+        raise to_service_error(error) from error
+    return read_stream(stream)
+
+
+def read_stream(stream):
+    tokens = 0
+    try:
+        for chunk in stream:
+            if chunk.usage:
+                tokens = chunk.usage.total_tokens
+            if chunk.choices and chunk.choices[0].delta.content:
+                yield {"delta": chunk.choices[0].delta.content}
+    except (APIError, httpx.HTTPError) as error:
+        raise to_service_error(error) from error
+    yield {"tokens_used": tokens}
