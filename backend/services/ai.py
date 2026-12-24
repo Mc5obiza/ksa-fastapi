@@ -1,4 +1,4 @@
-from openai import OpenAI,RateLimitError,AuthenticationError
+from openai import AsyncOpenAI,RateLimitError,AuthenticationError
 from dotenv import load_dotenv
 import os
 
@@ -109,16 +109,16 @@ def get_client():
     api_key = os.getenv("NVIDIA_KEY")
     if not api_key:
         raise AIServiceError(kind="auth",message="API key is not available")
-    return OpenAI(api_key=api_key,base_url="https://integrate.api.nvidia.com/v1")
+    return AsyncOpenAI(api_key=api_key,base_url="https://integrate.api.nvidia.com/v1")
 
-def get_response(history):
+async def get_response(history):
     client =  get_client()
     prompt = [{
                         "role":"system",
                         "content":SYSTEM_PROMPT
                     }] + history
     try:
-        response = client.chat.completions.create(
+        response = await client.chat.completions.create(
             model = "nvidia/nemotron-3.5-super-vl-120b-a12b",
             messages=history
         )

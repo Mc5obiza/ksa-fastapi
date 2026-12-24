@@ -1,4 +1,4 @@
-from fastapi import APIRouter,Depends,HTTPException
+from fastapi import APIRouter,Depends,HTTPException,Request
 from fastapi.security import HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
@@ -9,7 +9,7 @@ from backend.services.models import LoginRequest,RegisterRequest,UserOut,TokenRe
 from backend.services.security import hash_password,check_password,create_access_token,decode_access_token
 from datetime import datetime,timezone
 from backend.services.database import models
-
+from backend.services.rate_limit import enforce
 router = APIRouter(prefix="/auth",tags=["Auth"])
 
 @router.post("/register", response_model=TokenResponse, status_code=201)
@@ -32,7 +32,8 @@ def register(data: RegisterRequest, db: Session = Depends(get_db)):
     return TokenResponse(access_token=create_access_token(user.id)) 
 
 @router.post("/login", response_model=TokenResponse)
-def login(data: LoginRequest, db: Session = Depends(get_db)):
+def login(data: LoginRequest,http_request : Request, db: Session = Depends(get_db)):
+    enforce(f"login{http_request.client.host}:{data.email}",5,60)
     user = crud.get_user_by_mail(db=db, email=data.email)
 
     if user is None or not check_password(data.password, user.password_hash):

@@ -10,7 +10,7 @@ from backend.services import cache
 from fastapi import Response
 router = APIRouter(prefix="/chat",tags=["Chat"])
 @router.post('/',response_model=ChatResponse)
-def chat(request:ChatRequest, http_response:Responseesponse, db : Session = Depends(get_db),
+async def chat(request:ChatRequest, http_response:Response, db : Session = Depends(get_db),
          user : models.User = Depends(get_current_user)):
     clean_msg = request.message.strip()
     history = []
@@ -24,13 +24,13 @@ def chat(request:ChatRequest, http_response:Responseesponse, db : Session = Depe
             "content":clean_msg
         })
         key = cache.make_key("chat", user.id, request.conversation_id, history)
-        cache = cache.cache_get(key)
+        cached = cache.cache_get(key)
 
-        if cacheed is not None:
+        if cached is not None:
             Response = cached
             http_response.headers["x-cache"] = "HIT"
         else:
-             Response = get_response(history)
+             Response = await get_response(history)
              cache.cache_set(key, Response)
              http_response.headers["x-cache"] = "MISS"
         message = crud.add_message(db,user.id,"user",clean_msg,conversation_id=request.conversation_id)

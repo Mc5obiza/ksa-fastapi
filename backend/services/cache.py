@@ -17,7 +17,8 @@ def get_client(url):
     )
 
 client = get_client(REDIS_URI)
-
+def return_client():
+    return client
 def make_key(prefix,*parts):
     cleaned = (str(part).strip().replace(" ","-") for part in parts)
     return prefix+":"+":".join(cleaned)
