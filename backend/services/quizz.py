@@ -3,7 +3,7 @@ from openai import RateLimitError,AuthenticationError
 from .models import QuizzResponse
 
 
-def generate_quizz(subject,number_questions,number_options):
+async def generate_quizz(subject,number_questions,number_options):
     client = get_client()
     try:
         SYSTEM_PROMPT = f"""
@@ -12,7 +12,7 @@ def generate_quizz(subject,number_questions,number_options):
         Each question must have exactly {number_options} options and exactly one correct answer.
         Make the questions relevant to the requested topic and factually accurate"""
         user_message = f"Generate {number_questions} questions about {subject}"
-        response = client.beta.chat.completions.parse(
+        response = await client.beta.chat.completions.parse(
             model= "nvidia/nemotron-3.5-super-vl-120b-a12b",
             messages= [
                 {

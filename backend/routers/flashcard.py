@@ -8,12 +8,9 @@ from backend.services.database import crud
 from sqlalchemy.orm import Session
 from backend.services.dependencies import get_current_user
 from backend.services import cache
-
 router = APIRouter(prefix="/flashcard", tags=["Flashcard"])
-
-
 @router.post("/", response_model=FlashCardResponse)
-def flashcard(request: FlashCardRequest, http_response: Response, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
+async def flashcard(request: FlashCardRequest, http_response: Response, db: Session = Depends(get_db), current_user=Depends(get_current_user)):
     topic = request.topic.strip()
     if not topic:
         raise HTTPException(status_code=400, detail="Topic can not be empty")
@@ -25,9 +22,8 @@ def flashcard(request: FlashCardRequest, http_response: Response, db: Session = 
             response = FlashCardResponse(**cached)
             ##################################
             http_response.headers["X-Cache"] = "HIT"
-
         else:
-            response = generate_flashcard(topic, request.number)
+            response = await generate_flashcard(topic, request.number)
             print(response.model_dump())
             cache.cache_set(key, response.model_dump())
             #######################################################
